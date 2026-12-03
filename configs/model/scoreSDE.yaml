@@ -1,0 +1,12 @@
+name: scoresde
+
+sde_type: ve
+
+sigma_min: 0.01
+sigma_max: 50.0
+
+num_steps: 1000
+eps: 0.00001
+
+snr: 0.16
+corrector_steps: 1

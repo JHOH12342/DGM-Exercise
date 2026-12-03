@@ -12,6 +12,7 @@ from . import (
     gaussian,
     ncsn,
     vae,
+    scoresde,
 )
 from .base import GenerativeModel
 from .registry import MODELS, register_model
