@@ -10,25 +10,24 @@ from ..nets.conv import ConvEncoder, ConvDecoder
 class VAE(GenerativeModel):
     def __init__(self, data_shape, cfg=None):
         super().__init__(data_shape, cfg)
+        self.obs_std = float(self.cfg.get("obs_std", 0.1))
         self.batch_data = 100
-        self.mlp = MLP(
-            in_shape=data_shape,
-            out_shape=data_shape
-        )
         self.latent_dim = 2
 
         self.encoder = MLP(
             in_shape=data_shape,
             out_shape=2 * self.latent_dim,
             hidden=256,
-            n_layers=3
+            n_layers=3,
+            act="tanh"
         )
 
         self.decoder = MLP(
             in_shape=self.latent_dim,
-            out_shape=data_shape,
+            out_shape=2 * data_shape[0],
             hidden=256,
-            n_layers=3
+            n_layers=3,
+            act="tanh"
         )
 
     def loss(self, x):
@@ -44,19 +43,30 @@ class VAE(GenerativeModel):
             1 + logvar - mu.pow(2) - logvar.exp()
         ).sum(dim=1).mean()
 
-        x_recon = decoder(z)
+        recon_params = decoder(z)
+        recon_mu, recon_logvar = recon_params.chunk(2, dim=1)
 
-        recon_loss = (
-            (x - x_recon).pow(2) / 2
+        recon_loss = 0.5 * (
+            recon_logvar + (x - recon_mu).square() * torch.exp(-recon_logvar)
         ).flatten(1).sum(dim=1).mean()
 
         loss = kl_loss+recon_loss
-        return loss, {"vae_loss": loss}
+
+        return loss, {
+            "kl_loss": float(kl_loss.detach()),
+            "recon_loss": float(recon_loss.detach()),
+        }
     @torch.no_grad()
     def sample(self, n, return_trajectory=False):
         device = next(self.parameters()).device
 
         z = torch.randn(n, self.latent_dim, device=device)
-        x = self.decoder(z)
+
+        recon_params = self.decoder(z)
+        recon_mu, recon_logvar = recon_params.chunk(2, dim=1)
+        recon_std = torch.exp(0.5 * recon_logvar)
+
+        epsilon = torch.randn_like(recon_std)
+        x = recon_mu + recon_std * epsilon
 
         return x
