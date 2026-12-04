@@ -49,15 +49,6 @@ class VAE(GenerativeModel):
             "recon_loss": recon_loss.mean().detach(),
         }
 
-        for j in range(mu.shape[1]):
-            logs[f"encoder_mu_mean_{j}"] = mu[:, j].mean().item()
-            logs[f"encoder_mu_std_{j}"] = mu[:, j].std().item()
-            logs[f"encoder_std_mean_{j}"] = std[:, j].mean().item()
-
-        for j in range(x_recon.shape[1]):
-            logs[f"decoder_mu_mean_{j}"] = x_recon[:, j].mean().item()
-            logs[f"decoder_mu_std_{j}"] = x_recon[:, j].std().item()
-
         return loss, logs
     @torch.no_grad()
     def sample(self, n, return_trajectory=False):
